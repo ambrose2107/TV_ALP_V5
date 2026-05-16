@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OptiTrade AI — V5</title>
+<script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+<style>
+  :root{
+    --bg:#0d1117;--panel:#161b22;--border:#30363d;--accent:#58a6ff;
+    --green:#3fb950;--red:#f85149;--yellow:#d29922;--text:#e6edf3;
+    --muted:#8b949e;--purple:#bc8cff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;font-size:14px}
+  header{background:var(--panel);border-bottom:1px solid var(--border);padding:12px 24px;
+         display:flex;align-items:center;justify-content:space-between}
+  header h1{font-size:18px;font-weight:700;color:var(--accent)}
+  header .badge{background:#1f6feb;color:#fff;padding:2px 8px;border-radius:12px;font-size:11px;margin-left:8px}
+  .nav{display:flex;gap:4px}
+  .nav-btn{background:none;border:1px solid var(--border);color:var(--muted);padding:6px 14px;
+            border-radius:6px;cursor:pointer;font-size:13px;transition:.2s}
+  .nav-btn.active,.nav-btn:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .header-right{display:flex;align-items:center;gap:10px}
+  .kill-switch{background:var(--red);color:#fff;border:none;padding:6px 14px;border-radius:6px;
+                cursor:pointer;font-weight:700;font-size:12px}
+  .kill-switch.off{background:#2d333b}
+  .logout{color:var(--muted);text-decoration:none;font-size:12px}
+  main{padding:20px 24px;max-width:1400px;margin:0 auto}
+  .tab-content{display:none}
+  .tab-content.active{display:block}
+
+  /* Cards */
+  .grid{display:grid;gap:16px}
+  .g2{grid-template-columns:1fr 1fr}
+  .g3{grid-template-columns:1fr 1fr 1fr}
+  .g4{grid-template-columns:repeat(4,1fr)}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px}
+  .card h3{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;
+             letter-spacing:.6px;margin-bottom:12px}
+  .stat-val{font-size:26px;font-weight:700}
+  .stat-sub{font-size:12px;color:var(--muted);margin-top:2px}
+  .green{color:var(--green)}
+  .red{color:var(--red)}
+  .yellow{color:var(--yellow)}
+  .purple{color:var(--purple)}
+  .accent{color:var(--accent)}
+
+  /* Tables */
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{color:var(--muted);font-weight:600;text-align:left;padding:8px 10px;
+      border-bottom:1px solid var(--border);font-size:11px;text-transform:uppercase}
+  td{padding:8px 10px;border-bottom:1px solid #21262d}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:#1c2128}
+
+  /* Indicator grid */
+  .ind-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:8px}
+  .ind-box{background:#0d1117;border-radius:8px;padding:10px 12px;border:1px solid var(--border)}
+  .ind-label{font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;margin-bottom:4px}
+  .ind-val{font-size:18px;font-weight:700}
+  .ind-sub{font-size:10px;color:var(--muted);margin-top:2px}
+
+  /* Analyzer */
+  .analyze-bar{display:flex;gap:10px;margin-bottom:16px}
+  .analyze-bar input{flex:1;background:#0d1117;border:1px solid var(--border);color:var(--text);
+                      padding:8px 14px;border-radius:6px;font-size:14px}
+  .btn{background:var(--accent);color:#fff;border:none;padding:8px 20px;border-radius:6px;
+       cursor:pointer;font-weight:600;font-size:13px;transition:.2s}
+  .btn:hover{opacity:.85}
+  .btn:disabled{opacity:.4;cursor:default}
+  .btn-sm{padding:5px 12px;font-size:12px}
+  .btn-red{background:var(--red)}
+  .btn-green{background:var(--green)}
+
+  /* AI thesis */
+  .ai-box{background:#161b22;border:1px solid #30363d;border-left:3px solid var(--purple);
+           border-radius:6px;padding:14px;line-height:1.6;color:#cdd9e5;font-size:13px;margin-top:12px}
+  .ai-box .ai-label{font-size:10px;font-weight:700;color:var(--purple);
+                     text-transform:uppercase;margin-bottom:8px}
+
+  /* Signals */
+  .signal-tag{display:inline-block;padding:3px 9px;border-radius:12px;font-size:11px;
+               font-weight:600;margin:3px;background:#1f6feb22;border:1px solid #1f6feb55;color:var(--accent)}
+  .signal-tag.bear{background:#f8514922;border-color:#f8514955;color:var(--red)}
+  .signal-tag.bull{background:#3fb95022;border-color:#3fb95055;color:var(--green)}
+
+  /* Research sections */
+  .res-section{margin-bottom:24px}
+  .res-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .res-header h2{font-size:15px;font-weight:700}
+  .conviction-bar{display:flex;align-items:center;gap:6px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block}
+  .dot.active{background:var(--green)}
+
+  /* Loading */
+  .spinner{border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;
+           width:20px;height:20px;animation:spin .7s linear infinite;display:inline-block}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .loading-row{text-align:center;padding:24px;color:var(--muted)}
+
+  /* Responsive */
+  @media(max-width:900px){.g4,.g3{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr}}
+  @media(max-width:600px){.g4,.g3,.g2{grid-template-columns:1fr}.ind-grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+
+<header>
+  <div style="display:flex;align-items:center;gap:8px">
+    <h1>⚡ OptiTrade AI</h1>
+    <span class="badge">V5</span>
+    <span id="mode-badge" class="badge" style="background:#2d7d46">PAPER</span>
+  </div>
+  <div class="nav">
+    <button class="nav-btn active" onclick="showTab('overview')">Overview</button>
+    <button class="nav-btn" onclick="showTab('analyzer')">Analyzer Pro</button>
+    <button class="nav-btn" onclick="showTab('research')">🔬 Research</button>
+    <button class="nav-btn" onclick="showTab('trades')">Trade Log</button>
+    <button class="nav-btn" onclick="showTab('webhooks')">Webhooks</button>
+  </div>
+  <div class="header-right">
+    <span id="last-updated" style="font-size:11px;color:var(--muted)"></span>
+    <button class="kill-switch off" id="kill-btn" onclick="toggleKill()">🔴 KILL SWITCH</button>
+    <a class="logout" href="/logout">logout</a>
+  </div>
+</header>
+
+<main>
+
+<!-- ═══════════════════════════════════════════════════════ OVERVIEW ═══ -->
+<div class="tab-content active" id="tab-overview">
+  <div class="grid g4" style="margin-bottom:16px">
+    <div class="card">
+      <h3>Portfolio Value</h3>
+      <div class="stat-val accent" id="pv">—</div>
+      <div class="stat-sub">Equity</div>
+    </div>
+    <div class="card">
+      <h3>Cash</h3>
+      <div class="stat-val" id="cash">—</div>
+      <div class="stat-sub">Available</div>
+    </div>
+    <div class="card">
+      <h3>Buying Power</h3>
+      <div class="stat-val" id="bp">—</div>
+      <div class="stat-sub">Margin included</div>
+    </div>
+    <div class="card">
+      <h3>Today P&L</h3>
+      <div class="stat-val" id="daily-pnl">—</div>
+      <div class="stat-sub">Realized + Unrealized</div>
+    </div>
+  </div>
+
+  <div class="grid g2">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <h3>Open Positions</h3>
+        <button class="btn btn-red btn-sm" onclick="closeAll()">Close All</button>
+      </div>
+      <table>
+        <thead><tr><th>Symbol</th><th>Qty</th><th>Entry</th><th>Price</th><th>P&L</th></tr></thead>
+        <tbody id="positions-body"><tr><td colspan="5" class="loading-row">Loading…</td></tr></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h3>Recent Signals</h3>
+      <table>
+        <thead><tr><th>Time</th><th>Symbol</th><th>Action</th><th>Status</th></tr></thead>
+        <tbody id="signals-body"><tr><td colspan="4" class="loading-row">Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════ ANALYZER PRO ═══ -->
+<div class="tab-content" id="tab-analyzer">
+  <div class="analyze-bar">
+    <input id="sym-input" type="text" placeholder="Enter ticker (e.g. NVDA, AAPL, TSLA)"
+           value="AAPL" onkeydown="if(event.key==='Enter')runAnalysis()">
+    <button class="btn" id="analyze-btn" onclick="runAnalysis()">Analyze</button>
+  </div>
+
+  <div id="analyzer-loading" style="display:none" class="loading-row">
+    <div class="spinner" style="margin:0 auto 8px"></div>
+    <div>Fetching live data &amp; computing indicators…</div>
+  </div>
+
+  <div id="analyzer-result" style="display:none">
+    <!-- Price header -->
+    <div class="card" style="margin-bottom:16px">
+      <div style="display:flex;align-items:baseline;gap:16px">
+        <span id="res-symbol" style="font-size:24px;font-weight:800;color:var(--accent)"></span>
+        <span id="res-price" style="font-size:28px;font-weight:700"></span>
+        <span id="res-chg" style="font-size:16px;font-weight:600"></span>
+      </div>
+      <div id="res-signals" style="margin-top:10px"></div>
+    </div>
+
+    <!-- Indicators -->
+    <div class="card" style="margin-bottom:16px">
+      <h3>Technical Indicators</h3>
+      <div class="ind-grid">
+        <div class="ind-box"><div class="ind-label">RSI (14)</div><div class="ind-val" id="ind-rsi">—</div><div class="ind-sub" id="ind-rsi-s"></div></div>
+        <div class="ind-box"><div class="ind-label">MACD</div><div class="ind-val" id="ind-macd">—</div><div class="ind-sub" id="ind-macd-s"></div></div>
+        <div class="ind-box"><div class="ind-label">ADX</div><div class="ind-val" id="ind-adx">—</div><div class="ind-sub" id="ind-adx-s"></div></div>
+        <div class="ind-box"><div class="ind-label">Stoch K/D</div><div class="ind-val" id="ind-stoch">—</div><div class="ind-sub"></div></div>
+        <div class="ind-box"><div class="ind-label">BB Upper</div><div class="ind-val green" id="ind-bbu">—</div><div class="ind-sub">Bollinger Band</div></div>
+        <div class="ind-box"><div class="ind-label">BB Mid</div><div class="ind-val" id="ind-bbm">—</div><div class="ind-sub">20-day MA</div></div>
+        <div class="ind-box"><div class="ind-label">BB Lower</div><div class="ind-val red" id="ind-bbl">—</div><div class="ind-sub">Bollinger Band</div></div>
+        <div class="ind-box"><div class="ind-label">BB %</div><div class="ind-val" id="ind-bbp">—</div><div class="ind-sub">Position in bands</div></div>
+        <div class="ind-box"><div class="ind-label">EMA 20</div><div class="ind-val" id="ind-e20">—</div><div class="ind-sub"></div></div>
+        <div class="ind-box"><div class="ind-label">EMA 50</div><div class="ind-val" id="ind-e50">—</div><div class="ind-sub"></div></div>
+        <div class="ind-box"><div class="ind-label">EMA 200</div><div class="ind-val" id="ind-e200">—</div><div class="ind-sub"></div></div>
+        <div class="ind-box"><div class="ind-label">VWAP</div><div class="ind-val accent" id="ind-vwap">—</div><div class="ind-sub"></div></div>
+        <div class="ind-box"><div class="ind-label">ATR (14)</div><div class="ind-val yellow" id="ind-atr">—</div><div class="ind-sub">Volatility</div></div>
+        <div class="ind-box"><div class="ind-label">Volume</div><div class="ind-val" id="ind-vol">—</div><div class="ind-sub" id="ind-vol-s"></div></div>
+        <div class="ind-box"><div class="ind-label">+DI / -DI</div><div class="ind-val" id="ind-di">—</div><div class="ind-sub">Directional</div></div>
+        <div class="ind-box"><div class="ind-label">MACD Hist</div><div class="ind-val" id="ind-mh">—</div><div class="ind-sub"></div></div>
+      </div>
+    </div>
+
+    <!-- AI Thesis -->
+    <div class="card" style="margin-bottom:16px">
+      <h3>AI Analysis (Claude)</h3>
+      <div class="ai-box">
+        <div class="ai-label">🤖 AI Thesis</div>
+        <div id="ai-thesis"></div>
+      </div>
+    </div>
+
+    <!-- Chart -->
+    <div class="card">
+      <h3>Price Chart (60 days)</h3>
+      <div id="price-chart" style="height:400px"></div>
+    </div>
+  </div>
+
+  <div id="analyzer-error" style="display:none" class="card">
+    <div style="color:var(--red)" id="analyzer-err-msg"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════ RESEARCH ═══ -->
+<div class="tab-content" id="tab-research">
+  <div style="display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap">
+    <button class="btn btn-sm" onclick="loadResearch('institutional')">🏛 13F Institutional</button>
+    <button class="btn btn-sm" onclick="loadResearch('earnings')">💥 Earnings Whiplash</button>
+    <button class="btn btn-sm" onclick="loadResearch('sectors')">🔄 Sector Rotation</button>
+    <button class="btn btn-sm" onclick="loadResearch('insider_options')">🕵️ Insider + Options</button>
+  </div>
+
+  <div id="research-loading" style="display:none" class="loading-row card">
+    <div class="spinner" style="margin:0 auto 10px"></div>
+    <div>Pulling free data from SEC EDGAR, finviz, yfinance…<br>
+    Running AI analysis — this takes 10-30s</div>
+  </div>
+
+  <!-- Institutional 13F -->
+  <div id="res-institutional" class="res-section" style="display:none">
+    <div class="res-header"><h2>🏛 Institutional 13F — Smart Money Acceleration</h2></div>
+    <div class="grid g2" id="inst-cards"></div>
+  </div>
+
+  <!-- Earnings Whiplash -->
+  <div id="res-earnings" class="res-section" style="display:none">
+    <div class="res-header"><h2>💥 Earnings Whiplash — IV vs HV Mispricing</h2></div>
+    <div class="grid g3" id="earn-cards"></div>
+  </div>
+
+  <!-- Sector Rotation -->
+  <div id="res-sectors" class="res-section" style="display:none">
+    <div class="res-header"><h2>🔄 Sector Rotation — 30d Momentum</h2></div>
+    <div class="grid g2" style="margin-bottom:16px">
+      <div class="card">
+        <h3>🟢 Rotating In</h3>
+        <div id="sectors-in"></div>
+      </div>
+      <div class="card">
+        <h3>🔴 Rotating Out</h3>
+        <div id="sectors-out"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Actionable Trades</h3>
+      <table>
+        <thead><tr><th>Symbol</th><th>Direction</th><th>Rationale</th></tr></thead>
+        <tbody id="sector-trades"></tbody>
+      </table>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3>All Sectors — Performance</h3>
+      <table>
+        <thead><tr><th>Sector</th><th>ETF</th><th>Price</th><th>1M Return</th><th>1Y Return</th><th>Momentum</th></tr></thead>
+        <tbody id="sector-all"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Insider + Options Confluence -->
+  <div id="res-insider_options" class="res-section" style="display:none">
+    <div class="res-header"><h2>🕵️ Insider + Options Confluence</h2></div>
+    <div class="grid g2" id="confluence-cards" style="margin-bottom:16px"></div>
+    <div class="grid g2">
+      <div class="card">
+        <h3>Recent Form 4 Insider Buys</h3>
+        <table>
+          <thead><tr><th>Date</th><th>Symbol</th><th>Insider</th><th>Shares</th></tr></thead>
+          <tbody id="insider-raw"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h3>Unusual Options Flow</h3>
+        <table>
+          <thead><tr><th>Symbol</th><th>Type</th><th>Strike</th><th>Vol/OI</th><th>IV%</th></tr></thead>
+          <tbody id="options-raw"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════ TRADE LOG ═══ -->
+<div class="tab-content" id="tab-trades">
+  <div class="card">
+    <h3>Trade History</h3>
+    <table>
+      <thead><tr><th>Time</th><th>Symbol</th><th>Action</th><th>Qty</th><th>Type</th><th>Status</th><th>P&L</th></tr></thead>
+      <tbody id="trades-body"><tr><td colspan="7" class="loading-row">Loading…</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═════════════════════════════════════════════════════ WEBHOOKS ═══ -->
+<div class="tab-content" id="tab-webhooks">
+  <div class="card">
+    <h3>Webhook Log</h3>
+    <table>
+      <thead><tr><th>Time</th><th>Symbol</th><th>Action</th><th>Status</th><th>Message</th></tr></thead>
+      <tbody id="webhooks-body"><tr><td colspan="5" class="loading-row">Loading…</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+</main>
+
+<script>
+// ─── Tab routing ─────────────────────────────────────────────────────────────
+function showTab(name) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+  if (name === 'trades')   loadTrades();
+  if (name === 'webhooks') loadWebhooks();
+  if (name === 'overview') loadOverview();
+}
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const fmt = (n, dec=2) => n == null ? '—' : Number(n).toLocaleString('en-US', {minimumFractionDigits:dec, maximumFractionDigits:dec});
+const fmtUSD = n => n == null ? '—' : '$' + fmt(n);
+const pct = n => n == null ? '—' : (n >= 0 ? '+' : '') + fmt(n) + '%';
+const colorClass = n => n >= 0 ? 'green' : 'red';
+
+async function api(url, opts={}) {
+  const r = await fetch(url, opts);
+  return r.json();
+}
+
+// ─── Overview ────────────────────────────────────────────────────────────────
+async function loadOverview() {
+  // Account
+  const acct = await api('/api/account');
+  if (!acct.error) {
+    $('pv').textContent   = fmtUSD(acct.portfolio_value);
+    $('cash').textContent = fmtUSD(acct.cash);
+    $('bp').textContent   = fmtUSD(acct.buying_power);
+    $('mode-badge').textContent = (acct.status || 'ACTIVE').toUpperCase();
+  }
+  // Positions
+  const pos = await api('/api/positions');
+  const pb = $('positions-body');
+  if (!pos.length) {
+    pb.innerHTML = '<tr><td colspan="5" class="loading-row" style="color:var(--muted)">No open positions</td></tr>';
+  } else {
+    let pnlTotal = 0;
+    pb.innerHTML = pos.map(p => {
+      pnlTotal += p.unrealized_pl;
+      const plCls = colorClass(p.unrealized_pl);
+      return `<tr>
+        <td><strong>${p.symbol}</strong></td>
+        <td>${p.qty}</td>
+        <td>${fmtUSD(p.avg_entry)}</td>
+        <td>${fmtUSD(p.current_price)}</td>
+        <td class="${plCls}">${fmtUSD(p.unrealized_pl)} (${pct(p.unrealized_plpc)})</td>
+      </tr>`;
+    }).join('');
+    $('daily-pnl').textContent = fmtUSD(pnlTotal);
+    $('daily-pnl').className = 'stat-val ' + colorClass(pnlTotal);
+  }
+  // Signals
+  const wh = await api('/api/webhooks');
+  const sb = $('signals-body');
+  sb.innerHTML = wh.slice(0,8).map(w => {
+    const p = JSON.parse(w.payload || '{}');
+    const cls = w.status === 'ok' ? 'green' : 'red';
+    return `<tr><td style="font-size:11px;color:var(--muted)">${w.timestamp.slice(11,19)}</td>
+      <td>${p.symbol||'—'}</td><td>${p.action||'—'}</td>
+      <td class="${cls}">${w.status}</td></tr>`;
+  }).join('') || '<tr><td colspan="4" class="loading-row" style="color:var(--muted)">No signals yet</td></tr>';
+
+  $('last-updated').textContent = 'Updated ' + new Date().toLocaleTimeString();
+}
+
+// ─── Analyzer Pro ─────────────────────────────────────────────────────────────
+async function runAnalysis() {
+  const sym = $('sym-input').value.trim().toUpperCase();
+  if (!sym) return;
+  $('analyze-btn').disabled = true;
+  $('analyze-btn').textContent = 'Analyzing…';
+  $('analyzer-loading').style.display = 'block';
+  $('analyzer-result').style.display  = 'none';
+  $('analyzer-error').style.display   = 'none';
+
+  try {
+    const d = await api('/api/analyze', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({symbol: sym})
+    });
+    if (d.error) throw new Error(d.error);
+    renderAnalysis(d);
+    $('analyzer-result').style.display = 'block';
+  } catch(e) {
+    $('analyzer-err-msg').textContent = '❌ ' + e.message;
+    $('analyzer-error').style.display = 'block';
+  }
+  $('analyzer-loading').style.display = 'none';
+  $('analyze-btn').disabled = false;
+  $('analyze-btn').textContent = 'Analyze';
+}
+
+function renderAnalysis(d) {
+  $('res-symbol').textContent = d.symbol;
+  $('res-price').textContent  = fmtUSD(d.price);
+  const chgEl = $('res-chg');
+  chgEl.textContent  = pct(d.change_pct) + ' today';
+  chgEl.className    = colorClass(d.change_pct);
+
+  // Signals
+  $('res-signals').innerHTML = (d.signals || []).map(s => {
+    const cls = s.includes('ullish') || s.includes('versold') ? 'bull'
+              : s.includes('earish') || s.includes('verbought') ? 'bear' : '';
+    return `<span class="signal-tag ${cls}">${s}</span>`;
+  }).join('');
+
+  // Indicators
+  const rsiVal = d.rsi;
+  const rsiCls = rsiVal < 30 ? 'green' : rsiVal > 70 ? 'red' : '';
+  setInd('ind-rsi', d.rsi, rsiCls, rsiVal < 30 ? 'Oversold' : rsiVal > 70 ? 'Overbought' : 'Neutral');
+  const macdCls = d.macd > d.macd_signal ? 'green' : 'red';
+  setInd('ind-macd', d.macd, macdCls, 'Signal: ' + fmt(d.macd_signal));
+  setInd('ind-adx', d.adx, d.adx > 25 ? 'yellow' : '', d.adx > 25 ? 'Strong trend' : 'Weak trend');
+  setInd('ind-stoch', `${fmt(d.stoch_k,1)}/${fmt(d.stoch_d,1)}`, '', '');
+  setInd('ind-bbu', d.bb_upper, 'green', '');
+  setInd('ind-bbm', d.bb_mid, '', '');
+  setInd('ind-bbl', d.bb_lower, 'red', '');
+  setInd('ind-bbp', d.bb_pct != null ? fmt(d.bb_pct*100,1)+'%' : '—', '', 'Band position');
+  setInd('ind-e20', d.ema20, d.price > d.ema20 ? 'green' : 'red', '');
+  setInd('ind-e50', d.ema50, d.price > d.ema50 ? 'green' : 'red', '');
+  setInd('ind-e200', d.ema200, d.price > d.ema200 ? 'green' : 'red', '');
+  setInd('ind-vwap', d.vwap, 'accent', '');
+  setInd('ind-atr', d.atr, 'yellow', '');
+  const volRat = d.volume_ratio;
+  setInd('ind-vol', formatVol(d.volume), volRat > 2 ? 'yellow' : '', `${fmt(volRat,1)}x avg`);
+  setInd('ind-di', `${fmt(d.adx_pos,1)}/${fmt(d.adx_neg,1)}`, d.adx_pos > d.adx_neg ? 'green' : 'red', '+DI / -DI');
+  setInd('ind-mh', d.macd_hist, d.macd_hist > 0 ? 'green' : 'red', 'Histogram');
+
+  // AI thesis
+  $('ai-thesis').textContent = d.ai_thesis || 'No AI analysis available.';
+
+  // Chart
+  if (d.chart && d.chart.length) {
+    const dates  = d.chart.map(r => r.Date);
+    const closes = d.chart.map(r => r.Close);
+    const vols   = d.chart.map(r => r.Volume);
+    Plotly.newPlot('price-chart', [
+      {x:dates, y:closes, type:'scatter', mode:'lines', name:'Close',
+       line:{color:'#58a6ff',width:2}, fill:'tozeroy', fillcolor:'rgba(88,166,255,0.05)'},
+      {x:dates, y:vols, type:'bar', name:'Volume', yaxis:'y2',
+       marker:{color:'rgba(255,255,255,0.1)'}}
+    ], {
+      paper_bgcolor:'transparent', plot_bgcolor:'transparent',
+      font:{color:'#8b949e', size:11},
+      margin:{l:50,r:60,t:10,b:40},
+      xaxis:{gridcolor:'#21262d', showgrid:true},
+      yaxis:{gridcolor:'#21262d', showgrid:true},
+      yaxis2:{overlaying:'y', side:'right', showgrid:false},
+      legend:{x:0,y:1,orientation:'h'},
+      showlegend:true
+    }, {responsive:true, displayModeBar:false});
+  }
+}
+
+function setInd(id, val, cls, sub) {
+  const el = $(id);
+  el.textContent = val != null ? (typeof val === 'number' ? fmt(val) : val) : '—';
+  el.className = 'ind-val ' + (cls||'');
+  const subEl = el.nextElementSibling;
+  if (subEl && sub !== undefined) subEl.textContent = sub;
+}
+
+function formatVol(v) {
+  if (!v) return '—';
+  if (v >= 1e9) return (v/1e9).toFixed(1)+'B';
+  if (v >= 1e6) return (v/1e6).toFixed(1)+'M';
+  if (v >= 1e3) return (v/1e3).toFixed(0)+'K';
+  return v;
+}
+
+// ─── Research ────────────────────────────────────────────────────────────────
+async function loadResearch(section) {
+  // Hide all sections
+  ['institutional','earnings','sectors','insider_options'].forEach(s => {
+    $('res-'+s).style.display = 'none';
+  });
+  $('research-loading').style.display = 'block';
+
+  try {
+    const d = await api('/api/research/' + section);
+    $('research-loading').style.display = 'none';
+
+    if (section === 'institutional') renderInstitutional(d);
+    if (section === 'earnings')      renderEarnings(d);
+    if (section === 'sectors')       renderSectors(d);
+    if (section === 'insider_options') renderInsiderOptions(d);
+  } catch(e) {
+    $('research-loading').innerHTML = '<div style="color:var(--red)">Error: ' + e.message + '</div>';
+  }
+}
+
+function convictionDots(n) {
+  return Array.from({length:10},(_,i)=>
+    `<span class="dot${i<n?' active':''}" style="margin:0 1px"></span>`
+  ).join('');
+}
+
+function renderInstitutional(d) {
+  const stocks = d.stocks || [];
+  $('inst-cards').innerHTML = stocks.map(s => `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+        <span style="font-size:20px;font-weight:800;color:var(--accent)">${s.symbol||'?'}</span>
+        <span style="font-size:11px;color:var(--muted)">${s.filer||''}</span>
+      </div>
+      <div style="margin-bottom:6px"><strong>Entry:</strong> ${s.entry_range||'—'}</div>
+      <div class="conviction-bar" style="margin-bottom:8px">
+        <span style="font-size:11px;color:var(--muted);margin-right:6px">Conviction</span>
+        ${convictionDots(s.conviction||0)}
+        <span style="font-size:11px;font-weight:700;margin-left:4px">${s.conviction||'?'}/10</span>
+      </div>
+      <div class="ai-box"><div class="ai-label">AI Thesis</div>${s.thesis||''}</div>
+    </div>
+  `).join('') || '<div class="card" style="color:var(--muted)">No data available</div>';
+  $('res-institutional').style.display = 'block';
+}
+
+function renderEarnings(d) {
+  const setups = d.setups || [];
+  $('earn-cards').innerHTML = setups.map(s => `
+    <div class="card">
+      <div style="font-size:20px;font-weight:800;color:var(--accent);margin-bottom:4px">${s.symbol||'?'}</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Earnings: ${s.earnings_date||s.expected_date||'Soon'}</div>
+      <div style="margin-bottom:4px"><span class="signal-tag">${s.strategy||'Options play'}</span></div>
+      <div style="font-size:12px;margin:8px 0">
+        <span style="color:var(--muted)">IV: </span><strong>${s.iv||'?'}%</strong> &nbsp;
+        <span style="color:var(--muted)">HV: </span><strong>${s.hv||'?'}%</strong> &nbsp;
+        <span style="color:var(--muted)">Exp move: </span><strong class="yellow">±${s.expected_move_pct||'?'}%</strong>
+      </div>
+      <div class="ai-box"><div class="ai-label">Thesis</div>${s.thesis||''}</div>
+      <div style="font-size:11px;color:var(--red);margin-top:6px">⚠️ ${s.risk||''}</div>
+    </div>
+  `).join('') || '<div class="card" style="color:var(--muted)">No upcoming earnings setups found</div>';
+  $('res-earnings').style.display = 'block';
+}
+
+function renderSectors(d) {
+  // Rotating in/out
+  $('sectors-in').innerHTML = (d.rotating_in||[]).map(s =>
+    `<div style="padding:8px 0;border-bottom:1px solid var(--border)">
+      <strong class="green">${s}</strong>
+    </div>`
+  ).join('') || '<div style="color:var(--muted);padding:8px 0">No data</div>';
+
+  $('sectors-out').innerHTML = (d.rotating_out||[]).map(s =>
+    `<div style="padding:8px 0;border-bottom:1px solid var(--border)">
+      <strong class="red">${s}</strong>
+    </div>`
+  ).join('') || '<div style="color:var(--muted);padding:8px 0">No data</div>';
+
+  // Trades
+  $('sector-trades').innerHTML = (d.trades||[]).map(t => `
+    <tr>
+      <td><strong class="accent">${t.symbol}</strong></td>
+      <td class="${t.direction==='LONG'?'green':'red'}">${t.direction}</td>
+      <td>${t.rationale||''}</td>
+    </tr>
+  `).join('');
+
+  // All sectors table
+  $('sector-all').innerHTML = (d.raw_sectors||[]).map(s => `
+    <tr>
+      <td>${s.sector}</td>
+      <td class="accent">${s.etf}</td>
+      <td>${fmtUSD(s.price)}</td>
+      <td class="${colorClass(s.ret_1m)}">${pct(s.ret_1m)}</td>
+      <td class="${colorClass(s.ret_1y)}">${pct(s.ret_1y)}</td>
+      <td class="${colorClass(s.momentum)}">${pct(s.momentum)}</td>
+    </tr>
+  `).join('');
+  $('res-sectors').style.display = 'block';
+}
+
+function renderInsiderOptions(d) {
+  $('confluence-cards').innerHTML = (d.confluence||[]).map(c => `
+    <div class="card">
+      <div style="font-size:22px;font-weight:800;color:var(--accent);margin-bottom:6px">${c.symbol||'?'}</div>
+      <div class="conviction-bar" style="margin-bottom:10px">
+        ${convictionDots(c.conviction||0)}
+        <span style="font-size:11px;font-weight:700;margin-left:4px">${c.conviction||'?'}/10</span>
+      </div>
+      <div style="font-size:12px;margin-bottom:4px">
+        <span class="signal-tag bull">📋 ${c.insider_signal||'Insider buy'}</span>
+        <span class="signal-tag"  >📈 ${c.options_signal||'Unusual flow'}</span>
+      </div>
+      <div class="ai-box"><div class="ai-label">AI Thesis</div>${c.thesis||''}</div>
+    </div>
+  `).join('') || '<div class="card" style="color:var(--muted)">No confluence found</div>';
+
+  $('insider-raw').innerHTML = (d.insider_raw||[]).map(t => `
+    <tr>
+      <td style="font-size:11px">${t.date||''}</td>
+      <td class="accent">${t.symbol||t.company||'?'}</td>
+      <td>${t.insider||t.filer||'—'}</td>
+      <td>${t.shares||'—'}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="4" style="color:var(--muted);padding:16px">No data</td></tr>';
+
+  $('options-raw').innerHTML = (d.options_raw||[]).map(o => `
+    <tr>
+      <td class="accent">${o.symbol}</td>
+      <td class="${o.type==='CALL'?'green':'red'}">${o.type}</td>
+      <td>$${o.strike}</td>
+      <td class="yellow">${o.vol_oi_ratio}x</td>
+      <td>${o.implied_vol}%</td>
+    </tr>
+  `).join('') || '<tr><td colspan="5" style="color:var(--muted);padding:16px">No data</td></tr>';
+
+  $('res-insider_options').style.display = 'block';
+}
+
+// ─── Trade log ────────────────────────────────────────────────────────────────
+async function loadTrades() {
+  const trades = await api('/api/trades');
+  $('trades-body').innerHTML = trades.map(t => `
+    <tr>
+      <td style="font-size:11px;color:var(--muted)">${t.timestamp.slice(0,19)}</td>
+      <td><strong>${t.symbol}</strong></td>
+      <td class="${t.action==='buy'?'green':'red'}">${t.action.toUpperCase()}</td>
+      <td>${t.quantity}</td>
+      <td>${t.order_type}</td>
+      <td class="${t.status==='submitted'?'green':'yellow'}">${t.status}</td>
+      <td class="${colorClass(t.pnl||0)}">${fmtUSD(t.pnl||0)}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="7" class="loading-row" style="color:var(--muted)">No trades yet</td></tr>';
+}
+
+// ─── Webhooks ────────────────────────────────────────────────────────────────
+async function loadWebhooks() {
+  const wh = await api('/api/webhooks');
+  $('webhooks-body').innerHTML = wh.map(w => {
+    let p = {};
+    try { p = JSON.parse(w.payload); } catch(e) {}
+    return `<tr>
+      <td style="font-size:11px;color:var(--muted)">${w.timestamp.slice(0,19)}</td>
+      <td>${p.symbol||'—'}</td>
+      <td>${p.action||'—'}</td>
+      <td class="${w.status==='ok'?'green':'red'}">${w.status}</td>
+      <td style="font-size:11px;color:var(--muted)">${w.message||''}</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="5" class="loading-row" style="color:var(--muted)">No webhooks yet</td></tr>';
+}
+
+// ─── Controls ─────────────────────────────────────────────────────────────────
+async function closeAll() {
+  if (!confirm('Close ALL positions?')) return;
+  const r = await api('/api/close_all', {method:'POST'});
+  alert(r.status || JSON.stringify(r));
+  loadOverview();
+}
+
+let killActive = false;
+async function toggleKill() {
+  killActive = !killActive;
+  await api('/api/kill_switch', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({state: killActive})
+  });
+  const btn = $('kill-btn');
+  btn.textContent = killActive ? '🔴 KILL ACTIVE' : '🔴 KILL SWITCH';
+  btn.className   = killActive ? 'kill-switch' : 'kill-switch off';
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+loadOverview();
+setInterval(loadOverview, 30000);
+</script>
+</body>
+</html>

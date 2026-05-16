@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OptiTrade AI — Login</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#0d1117;color:#e6edf3;font-family:'Segoe UI',system-ui,sans-serif;
+       display:flex;align-items:center;justify-content:center;min-height:100vh}
+  .card{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:40px;width:360px}
+  h1{font-size:22px;font-weight:800;color:#58a6ff;margin-bottom:4px}
+  p{font-size:13px;color:#8b949e;margin-bottom:24px}
+  label{font-size:12px;color:#8b949e;font-weight:600;display:block;margin-bottom:6px}
+  input{width:100%;background:#0d1117;border:1px solid #30363d;color:#e6edf3;
+        padding:10px 14px;border-radius:6px;font-size:14px;margin-bottom:16px}
+  input:focus{outline:none;border-color:#58a6ff}
+  button{width:100%;background:#58a6ff;color:#fff;border:none;padding:11px;
+          border-radius:6px;font-size:14px;font-weight:700;cursor:pointer}
+  button:hover{opacity:.85}
+  .error{background:#f8514922;border:1px solid #f85149;border-radius:6px;
+          padding:10px 14px;margin-bottom:16px;font-size:13px;color:#f85149}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>⚡ OptiTrade AI</h1>
+  <p>V5 — Smart Money Trading Platform</p>
+  {% if error %}<div class="error">{{ error }}</div>{% endif %}
+  <form method="POST">
+    <label>Password</label>
+    <input type="password" name="password" placeholder="Enter dashboard password" autofocus>
+    <button type="submit">Login</button>
+  </form>
+</div>
+</body>
+</html>
